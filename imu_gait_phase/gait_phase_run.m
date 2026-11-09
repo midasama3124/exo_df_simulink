@@ -29,8 +29,8 @@
 
 %% ---------------- Trial ----------------
 subject   = 'miguel';     % folder under experimental_data/
-speed     = '1';         % as in the folder name <speed>ms_<condition>: '08', '1', '09', '11'
-condition = 'passive';    % experimental condition (only 'passive' so far)
+speed     = '08';         % as in the folder name <speed>ms_<condition>: '08', '1', '09', '11'
+condition = 'passive_2';  % as in the folder name: 'passive', 'passive_2' (second 0.8 m/s session, S01_T03)
 
 %% ---------------- Options ----------------
 opt.useGui      = true;    % false: automatic detection only, no window
