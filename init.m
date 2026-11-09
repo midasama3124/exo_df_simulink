@@ -1,15 +1,25 @@
 % Add VectorNav libraries to the current path
 addpath(fullfile(fileparts(mfilename('fullpath')), 'vn100_acq'));
+% Add Gait Phase Variable libraries to the current path
+addpath('../gait_variable/gait_phase_variable');
 
 %% Experiment settings
-subject = 'S02';  trial = 'T02';        % change per trial
+subject = 'S01';  trial = 'T03';        % change per trial
 simulation_time = 300.0;                % s after the Controller Switch is first on
 sample_time = 0.001;    % sec
 DEG2RAD = pi/180.0;
 n = 2;      % Number of joints
 p = 5;      % Number of parameters
 
+% Treadmill Settings
+treadmillSpeed = 0.8;  % m/s
+
+speed_str = strrep(sprintf('%g', treadmillSpeed), '.', '');   % '1.1' -> '11'
+
+% Setting export path
 vn_log_run(sprintf('%s_%s', subject, trial), 'C:\exo_logs');
+% Importing the calibrated parameters in the workspace as P_gp
+gp_exo_params(sprintf('../gait_variable/gait_phase_variable/results_exo/calib/subj_%s_%sms_passive_P.mat', subject, speed_str));
 
 %% Motor limits
 motor_position_limits = DEG2RAD*[60.0, 60.0];   % degrees
@@ -21,9 +31,6 @@ velocity_filter_cutoff = 0.95;
 vp = vn_params_default();
 vp.port = 'COM9';
 vp.log_dir = 'C:\exo_logs';
-
-%% Treadmill Settings
-treadmillSpeed = 1.1;  % m/s
 
 %% Control gains
 % % Supported controllers: {'cl', 'ef', 'df'}
