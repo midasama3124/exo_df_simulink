@@ -1,10 +1,11 @@
 % Add VectorNav libraries to the current path
 addpath(fullfile(fileparts(mfilename('fullpath')), 'vn100_acq'));
-% Add Gait Phase Variable libraries to the current path
-addpath('../gait_variable/gait_phase_variable');
+% Add Gait Phase Variable libraries to the current path (code/gait_variable/gait_phase_variable,
+% found from this file's location, so init works from any current folder)
+addpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'gait_variable', 'gait_phase_variable'));
 
 %% Experiment settings
-subject = 'S01';  trial = 'T03';        % change per trial
+subject = 'S01';  trial = 'T04';        % change per trial
 simulation_time = 300.0;                % s after the Controller Switch is first on
 sample_time = 0.001;    % sec
 DEG2RAD = pi/180.0;
@@ -13,13 +14,21 @@ p = 5;      % Number of parameters
 
 % Treadmill Settings
 treadmillSpeed = 0.8;  % m/s
-
 speed_str = strrep(sprintf('%g', treadmillSpeed), '.', '');   % '1.1' -> '11'
+
+% Desired Trajectory Generation Parameters
+frontal_bump = 30.0;        % % change of the frontal swing motion (0 none, -30 reduced)
+calib_cond   = 'passive';   % trial the calibrations came from ('passive_2' = T03 session)
 
 % Setting export path
 vn_log_run(sprintf('%s_%s', subject, trial), 'C:\exo_logs');
-% Importing the calibrated parameters in the workspace as P_gp
-gp_exo_params(sprintf('../gait_variable/gait_phase_variable/results_exo/calib/subj_%s_%sms_passive_P.mat', subject, speed_str));
+% Gait-phase estimator (GPE) parameters -> P_gp, for the gait_phase_estimator block
+% (gp_add_estim_block). File: gait_phase_variable/results_exo/calib, from gp_exo_calibrate.
+gp_exo_params(sprintf('subj_%s_%sms_%s_P.mat', subject, speed_str, calib_cond));
+% Desired-trajectory generation (DTG) parameters with the given frontal bump -> TR_gp, for
+% the desired_trajectory block (gp_add_traj_block). File: gait_phase_variable/results_exo/traj,
+% from gp_exo_trajectory. gp_exo_traj_params(<file>, 'TR_gp', 'TR0') loads the fit without the bump.
+gp_exo_traj_params(sprintf('traj_%s_%sms_%s_bump%+g.mat', subject, speed_str, calib_cond, frontal_bump));
 
 %% Motor limits
 motor_position_limits = DEG2RAD*[60.0, 60.0];   % degrees
