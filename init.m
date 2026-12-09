@@ -34,6 +34,12 @@ gp_exo_params(sprintf('subj_%s_%sms_%s_P.mat', subject, speed_str, calib_cond));
 % the desired_trajectory block (gp_add_traj_block). File: gait_phase_variable/results_exo/traj,
 % from gp_exo_trajectory. gp_exo_traj_params(<file>, 'TR_gp', 'TR0') loads the fit without the bump.
 gp_exo_traj_params(sprintf('traj_%s_%sms_%s_bump%+g.mat', subject, speed_str, calib_cond, frontal_bump));
+% Integration window Delta t (s): one value for the controller's window integrals and the
+% estimator's memory clock w (math 2026-12-02), fed to the gait_phase_estimator input delta_t
+% by a Constant. 0 < delta_t <= 0.2 s and a whole number of samples (gp_check_delta_t). The
+% math recommends 0.05-0.1 s; it must also stay below the learning window's plateau.
+delta_t = 0.08;
+gp_check_delta_t(delta_t, P_gp);
 
 %% Motor limits
 motor_position_limits = DEG2RAD*[60.0, 60.0];   % degrees
@@ -64,8 +70,8 @@ vp.log_dir = 'C:\exo_logs';
 % Gamma = 0.05*eye(p);
 % % Initial condition of adaptive estimates
 % initial_theta_hat = zeros(p,1);
-% % Finite integration window for open-loop terms (seconds).
-% delta_t = 0.2;
+% % Finite integration window for open-loop terms (seconds): delta_t, set above with the
+% % gait-phase estimator parameters (one value for both).
 % % Sigma-modification constant:
 % %   theta_hat_dot += -sigma * Gamma * theta_hat
 % % Set to 0.0 to disable sigma-modification.
