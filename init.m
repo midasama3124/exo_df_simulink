@@ -6,7 +6,6 @@ addpath(fullfile(fileparts(fileparts(mfilename('fullpath'))), 'gait_variable', '
 
 %% Experiment settings
 subject = 'S01';  trial = 'T04';        % change per trial
-simulation_time = 300.0;                % s after the Controller Switch is first on
 sample_time = 0.001;    % sec
 DEG2RAD = pi/180.0;
 n = 2;      % Number of joints
@@ -15,6 +14,12 @@ p = 5;      % Number of parameters
 % Treadmill Settings
 treadmillSpeed = 0.8;  % m/s
 speed_str = strrep(sprintf('%g', treadmillSpeed), '.', '');   % '1.1' -> '11'
+speed_ramp = 0.1; % m/s^2 - how fast the speed setpoint may change
+regions = [0, 20;
+           35, 55];
+% Simulation time is determined by the last walking region end
+% secs after the Controller Switch is first on
+simulation_time = max(regions(:,2)) + 15.0;
 
 % Desired Trajectory Generation Parameters
 frontal_bump = 30.0;        % % change of the frontal swing motion (0 none, -30 reduced)
