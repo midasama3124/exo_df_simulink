@@ -1,0 +1,772 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools,cancel}
+\usepackage[most]{tcolorbox}
+\usepackage{enumitem}
+\usepackage{booktabs,array}
+\usepackage{graphicx}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+% ---------- boxes ----------
+\tcbset{boxbase/.style={enhanced,breakable,boxrule=0.8pt,arc=2mm,
+  left=6pt,right=6pt,top=2pt,bottom=2pt,before skip=6pt,after skip=6pt,
+  fonttitle=\normalsize,toptitle=1pt,bottomtitle=1pt}}
+\newtcolorbox{mathdetails}{boxbase,colback=yellow!8,colframe=orange!70!black,title=Math details}
+\newtcolorbox{impldetails}{boxbase,colback=teal!5,colframe=teal!60!black,
+  title=Implementation details,fontupper=\small}
+\newtcolorbox{notebox}[1]{boxbase,colback=white,colframe=black!45,title={#1}}
+\setlist[itemize]{leftmargin=1.2em,itemsep=2pt,topsep=2pt,parsep=0pt}
+% ---------- highlighting of the December 2 changes (constant parameters between jumps) ----------
+\definecolor{updcol}{RGB}{125,30,175}
+\DeclareRobustCommand{\upd}[1]{\textcolor{updcol}{#1}}
+\newtcolorbox{mathdetailsU}{boxbase,colback=yellow!8,colframe=orange!70!black,coltext=updcol,
+  title={Math details (rewritten)}}
+\newtcolorbox{updated}[1][Rewritten for constant parameters between jumps]{enhanced,breakable,sharp corners,
+  boxrule=1.2pt,colback=white,colframe=updcol,left=6pt,right=6pt,top=3pt,bottom=3pt,
+  before skip=8pt,after skip=8pt,fonttitle=\bfseries\small,title={#1}}
+
+% ---------- theorem-like ----------
+\theoremstyle{plain}
+\newtheorem{property}{Property}
+\newtheorem{assumption}{Assumption}
+\newtheorem{definition}{Definition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}
+\newtheorem{remark}{Remark}
+\setcounter{property}{3}
+\setcounter{assumption}{2}
+
+% ---------- notation (as in the original document) ----------
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\I}{\mathrm{I}}
+\newcommand{\Oz}{\mathrm{O}}
+\newcommand{\T}{\mathrm{T}}
+\newcommand{\kdf}{k_{\mathrm{df}}}
+\newcommand{\Y}{\mathcal{Y}}
+\newcommand{\U}{\mathcal{U}}
+\newcommand{\Dd}{\mathcal{D}}
+\newcommand{\Ww}{\mathcal{W}}
+\newcommand{\Yn}{\mathcal{Y}_{n}}
+\newcommand{\Un}{\mathcal{U}_{n}}
+\newcommand{\lmin}{\lambda_{\min}}
+\newcommand{\lmax}{\lambda_{\max}}
+\newcommand{\rlow}{\underline{\varrho}}
+\newcommand{\rup}{\bar{\varrho}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\norm}[1]{\lVert #1\rVert}
+\newcommand{\vt}{\tilde\vartheta}
+\newcommand{\vm}{\vartheta}
+\newcommand{\Lt}{\tilde\Lambda}
+\newcommand{\thdb}{\bar{\dot\theta}}
+\newcommand{\st}{\mathrm{st}}
+\newcommand{\sw}{\mathrm{sw}}
+
+\title{\upd{Phase-Gated Integral Directional Forgetting under Load Changes}\\[4pt]
+\large Simplified derivation: global boundedness, memory scheduled by the gait phase\upd{, constant parameters between load changes}.\\ Extends \emph{Adaptive Control with Directional Forgetting for Uncertain Euler--Lagrange Dynamics}}
+\author{Miguel Manchola}
+\date{November 24, 2026; load changes added November 30, 2026;\\ \upd{constant parameters between load changes, December 2, 2026}}
+
+\begin{document}
+\maketitle
+
+\begin{updated}[Summary of changes (December 2, 2026)]
+The parameters are now constant between load changes (Assumption~\ref{ass:theta}); the slow drift of the November 24 and 30 versions is removed. Everything else is unchanged: the control input, the update law, the memory, the gating, the global result and the treatment of load changes during stops.
+
+\smallskip
+\textbf{How changes are marked.} \upd{Purple text} marks edited text and equations; purple frames like this one mark blocks rewritten as a whole; math boxes titled \emph{Math details (rewritten)} have purple text. The orange highlighting of the November 30 load-change additions is removed: that material is now part of the base text.
+
+\smallskip
+\textbf{Removed} (deletions cannot be highlighted):
+\begin{itemize}
+\item the total derivative $\dot M=\dot M_q+\partial_tM$ and the bound $\norm{\partial_tM}\le c_M\thdb$ (Section~1.1);
+\item the quasi-static-model bullet of the first implementation box;
+\item the drift residual $\mathcal E_\theta$ in \eqref{eq:window}, and the term $\Delta t\,\thdb$ in $\bar\nu$ (Lemma~\ref{lem:data});
+\item the displacements $\delta_\T$ and $\delta_\T^d$, the wall-time span $\T_w$, and the drift form of the identity \eqref{eq:vtid} (Lemma~\ref{lem:memory}, Corollary~\ref{cor:memjump}, Remark~\ref{rem:clock});
+\item the slow-drift gain condition $k>c_M\thdb$ and the two drift terms in \eqref{eq:Vdot} and $\epsilon$ (Theorem~\ref{thm:uub}).
+\end{itemize}
+\textbf{Changed:}
+\begin{itemize}
+\item Assumption~\ref{ass:theta} (p.~\pageref{ass:theta}): bounded and piecewise constant, with finitely many jumps, each made during a stop.
+\item Lemma~\ref{lem:data}(ii): $\bar\nu=\Delta t\,\bar d_\sw/c_Y$.
+\item Lemma~\ref{lem:memory} (p.~\pageref{lem:memory}): rewritten between jumps, in the norm weighted by $\Omega$. The proof is shorter, and the condition number $\rup/\rlow$ no longer appears in the bounds.
+\item Corollary~\ref{cor:memjump}: rewritten. The transient bound $\bar\Ww_i$ now grows with each jump (finitely many); the ultimate bound $\Ww_\infty$ still does not depend on the jumps.
+\item Theorem~\ref{thm:uub} and Corollary~\ref{cor:trackjump}: $\Xi=\min\{\lmin\{\alpha\},\,k/2,\,\kdf\rlow/2\}$, $\epsilon=\bar d^2/(2k)+\tfrac{\kdf}{2}\bar\Ww$, and no gain condition.
+\item Figure~\ref{fig:toy}: caption for the constant-parameter toy; the figure file must be regenerated.
+\item Remarks~\ref{rem:clock} and~\ref{rem:bound}, the implementation box after Assumption~\ref{ass:ref}, both tables (new row: slow drift), and the bibliography.
+\end{itemize}
+Equation numbers: \eqref{eq:vtdyn} is new, so the former (19)--(22) are now \eqref{eq:vtid}--\eqref{eq:Wbar}; the former slow-drift condition (23) is removed, so \eqref{eq:uub} onward keep their numbers. Labels in the source are unchanged, except \texttt{ass:rate}, now \texttt{ass:theta}.
+\end{updated}
+
+\section*{Scope and conventions}
+
+This note restates the controller of \cite{DF} for a hip exoskeleton whose gait phase schedules the memory, in the simplest form that still shows the mechanism. Results of \cite{DF} that hold unchanged are cited without proof, its equations are cited as \cite[(n)]{DF}, and its notation is kept. Compared with the version of November 20, 2026:
+\begin{enumerate}[label=(\roman*),itemsep=1pt,topsep=2pt]
+\item the control input and the update law are those of \cite{DF}, unchanged; the gait phase enters the memory only, through one scalar, the \emph{memory clock} $w(t)$ (Section~\ref{sec:clock});
+\item \upd{the parameters are constant between finitely many jumps, produced by load changes during stops; the slow drift of the November 24 and 30 versions is removed (Section~\ref{sec:removed})};
+\item no bound on $q$ or $\dot q$ is assumed: their boundedness is a conclusion of Theorem~\ref{thm:uub}, and the result is global;
+\item all rows of the integral equation enter the memory, so there is no row selection and no parameter partition; as before, the memory starts from a prior, so there is no FE instant $t_1$;
+\item the integral regressor is normalized by a signal that grows as fast as the window integrals, so every memory constant is known before the closed loop is solved.
+\end{enumerate}
+The operating set of the previous version was needed only because the model-based torque was switched off outside swing; Remark~\ref{rem:compliance} shows why that choice limits the result to a semi-global one. Section~\ref{sec:removed} lists what was removed and what each piece costs when it is brought back.
+
+New symbols: gait phase $\varphi$, gait gate $g$, learning window $w_l$, memory clock $w$, active time $\kappa$, normalizing signal $n$, normalized data $\Yn$, $\Un$, residual $\nu$, inertia regressor $y_M$, memory estimate $\vm$, jump instants $t_{\theta,i}$, jump sizes $\Delta\theta_i$\upd{, norm weighted by the information matrix $\norm{\cdot}_\Omega$}. The eigenvector called $w(t)$ in \cite[(48)]{DF} is called $v_\Omega$ here. Assumption~\ref{ass:theta} \upd{restates \cite[Assumptions 1--2]{DF} (bounded, piecewise-constant parameters) and adds that each jump is made during a stop}, and Assumption~\ref{ass:upe} replaces \cite[Assumptions 3--5]{DF}.
+
+%=====================================================================
+\section{Dynamics}
+\subsection{Model}
+
+The leg and the exoskeleton links, lumped into one rigid body rotating about the hip, are described by
+\begin{equation}\label{eq:dyn}
+M(q,t)\ddot q + V_m(q,\dot q,t)\dot q + F_d(t)\dot q + F_c(t)\,s(\dot q) + G(q,t) = \tau + d,
+\end{equation}
+where $n=2$, $q=[q_s\ q_f]^\top$ collects hip flexion/extension (sagittal) and abduction/adduction (frontal), $s(\dot q)\triangleq[\tanh(\dot q_s/\varepsilon_c)\ \tanh(\dot q_f/\varepsilon_c)]^\top$ with a fixed $\varepsilon_c\in\R_{>0}$, $\tau$ is the actuator torque, and $d$ is the external torque: the user's hip torque, the ground reaction transmitted to the hip in stance, and the effect of the knee and of soft tissue. $d$ depends on the user's motion, not on the controller's state, and is treated as an exogenous input. $M$, $V_m$, $F_d$, $F_c$ and $G$ are linear in the parameters $\theta(t)\in\R^p$ and are evaluated at the current $\theta(t)$, and \cite[Properties 1--3]{DF} hold at every $t$. \upd{Between jumps $\theta$ is constant, so $M$ changes in time only through $q$: its time derivative along a solution is}
+\[
+\upd{\dot M=}\dot M_q\triangleq\sum_i\frac{\partial M}{\partial q_i}\dot q_i,\qquad \xi^\top(\dot M_q-2V_m)\xi=0\quad\forall\xi\in\R^n ,
+\]
+\upd{where the identity is \cite[Property 2]{DF}.}
+Both joints are revolute, so $q$ enters every coefficient only through sines and cosines, and the regressors grow only with $\dot q$:
+
+\begin{property}\label{prop:M}
+$M(q,t)\,\xi=y_M(q,\xi)\,\theta(t)$ for all $\xi\in\R^n$, where $y_M$ is linear in $\xi$ and $\norm{y_M(q,\xi)}\leq c_M\norm{\xi}$ for all $q,\xi$, for a known $c_M\in\R_{>0}$.
+\end{property}
+
+\begin{property}\label{prop:psi}
+The regressor $\Psi$ in \eqref{eq:UY} satisfies $\norm{\Psi(q,\dot q)}\leq c_\psi\,(1+\norm{\dot q}^2)$ for all $q,\dot q$, for a known $c_\psi\in\R_{>0}$.
+\end{property}
+
+\begin{assumption}[\upd{Constant parameters between load changes}]\label{ass:theta}
+\upd{$\theta:\R_{\geq t_0}\to\R^p$ is right-continuous and piecewise constant, with finitely many jumps, at $t_0<t_{\theta,1}<\dots<t_{\theta,N}$, and $\norm{\theta(t)}\leq\zeta_\theta$ for all $t$, for a known $\zeta_\theta\in\R_{>0}$.} Each jump is a load change made during a stop: $w_l(t_{\theta,i})=0$ (Section~\ref{sec:clock}). The jump sizes are $\Delta\theta_i\triangleq\theta(t_{\theta,i})-\theta(t_{\theta,i}^-)$, so $\norm{\Delta\theta_i}\leq2\zeta_\theta$; $N=0$ is the \upd{constant-parameter} case.
+\end{assumption}
+
+\begin{assumption}[Bounded external torque]\label{ass:d}
+$d$ is Lebesgue measurable and $\norm{d(t)}\leq\bar d$ for almost all $t\geq t_0$. Moreover, $\norm{d(t)}\leq\bar d_\sw\leq\bar d$ for almost all $t$ at which the learning window is open ($w_l(t)>0$, Section~\ref{sec:clock}).
+\end{assumption}
+
+\begin{assumption}[Reference]\label{ass:ref}
+$q_d\in C^2$, and $\norm{q_d}\leq\bar q_d$, $\norm{\dot q_d}\leq\bar{\dot q}_d$, $\norm{\ddot q_d}\leq\bar{\ddot q}_d$ for all $t\geq t_0$.
+\end{assumption}
+
+Assumptions~\ref{ass:theta}--\ref{ass:ref} constrain the parameters, the external torque and the reference, not the state: $q$ and $\dot q$ are free.
+
+\begin{notebox}{What a jump does to the signals}
+\phantomsection\label{box:jumpsignals}
+\begin{itemize}
+\item The solution of \eqref{eq:dyn} is understood in the Carath\'eodory sense, so $q$ and $\dot q$ are continuous at every $t_{\theta,i}$, and only $\ddot q$ jumps. Physically, the mass is attached with the leg at rest.
+\item $M$, $V_m$, $F_d$, $F_c$ and $G$ jump with $\theta$, and $M$ stays within the bounds of \cite[Property 1]{DF}, which hold for every $\norm{\theta}\leq\zeta_\theta$.
+\item $\hat\theta$, $\Omega$ and $\Lambda$ are integrals of bounded functions, so they are continuous, and so is $\vm=\Omega^{-1}\Lambda$. Hence $\tilde\theta=\theta-\hat\theta$ jumps by $+\Delta\theta_i$ and the memory error $\vt=\vm-\theta$ by $-\Delta\theta_i$.
+\item Since $w_l(t_{\theta,i})=0$, every window $[t_\Delta,t]$ that contains $t_{\theta,i}$ has $w(t)=0$ by \eqref{eq:clock}. The memory never uses a window that straddles a jump, so the window identity \eqref{eq:window} is needed only on windows without jumps.
+\item The control input, the update law and the memory are the same for all $t$, and none of them uses $t_{\theta,i}$: the closed loop is not a switched system. Only the plant parameters change, at instants the controller does not know.
+\end{itemize}
+\end{notebox}
+
+\begin{impldetails}
+\begin{itemize}
+\item \upd{Parameter changes on this device: re-donning, strap readjustment and added mass change the inertia and gravity parameters. Make them during stops (Assumption~\ref{ass:theta}, Corollaries~\ref{cor:memjump}--\ref{cor:trackjump}). Slow changes while walking (strap migration, soft-tissue settling, gearbox warm-up) are not modeled; Section~\ref{sec:removed} lists what including them costs.}
+\item The controller uses none of $\zeta_\theta$, $\bar d$, $\bar d_\sw$\upd{; it uses $c_M$ and $c_\psi$ only through $c_Y$ in \eqref{eq:norm}}. The other constants only size the bounds.
+\item Compute $c_M$ and $c_\psi$ from the symbolic regressors, maximizing over $q$ (and unit $\xi$) on a grid; the entries are trigonometric in $q$.
+\item If $q_d$ is generated from an estimated phase that depends on the state, Assumption~\ref{ass:ref} requires a bounded phase rate; saturate $\dot\varphi$ in the estimator.
+\end{itemize}
+\end{impldetails}
+
+\subsection{Gait phase and the memory clock}\label{sec:clock}
+
+Let $\varphi:\R_{\geq t_0}\to\R$ be the estimated, unwrapped gait phase (in cycles), $g:\R_{\geq t_0}\to[0,1]$ a gait gate ($g=0$ while standing), and $\tilde w_l:\R\to[0,1]$ a 1-periodic learning window that is zero in stance and positive only in swing. The learning weight is $w_l(t)\triangleq g(t)\,\tilde w_l(\varphi(t))$. With the integration window $[t_\Delta,t]$, $t_\Delta\triangleq\max\{t_0,t-\Delta t\}$ \cite[(17)]{DF}, the \emph{memory clock} and the \emph{active time} are
+\begin{equation}\label{eq:clock}
+w(t)\triangleq\min_{\rho\in[t_\Delta,t]}w_l(\rho)\in[0,1],\qquad \kappa(s,t)\triangleq\int_s^t w(\rho)\,d\rho\quad(t_0\leq s\leq t).
+\end{equation}
+$w(t)>0$ only if the whole integration window lies in the learning window, so $w=0$ in stance, in stops, and while a window straddles toe-off or heel strike. $\kappa(s,t)$ is the active time within $[s,t]$; it is continuous, nondecreasing in $t$ and nonincreasing in $s$. Apart from the reference $q_d$, \eqref{eq:clock} is the only place where the gait phase enters the controller.
+
+\begin{impldetails}
+\begin{itemize}
+\item A binary $\tilde w_l$ (the indicator of a phase interval inside swing, e.g., 64--96\,\% of the gait cycle) is enough: the proofs use only that $w$ is measurable with values in $[0,1]$. A trapezoidal $\tilde w_l$ gives partial clock rates near the edges.
+\item Set $g=0$ when gait is not detected (e.g., oscillator amplitude below a threshold), so stops freeze the memory exactly. This also makes $w_l(t_{\theta,i})=0$ hold exactly for a load change made during the stop.
+\item Choose $\Delta t$ well below the swing duration (about $0.05$--$0.1$\,s for a $0.4$--$0.5$\,s swing); otherwise few windows fit inside the learning window.
+\end{itemize}
+\end{impldetails}
+
+%=====================================================================
+\section{Control Development}
+\subsection{Error system and control input}
+
+The tracking errors are defined as in \cite[(6)--(7)]{DF},
+\begin{equation}\label{eq:er}
+e\triangleq q_d-q,\qquad r\triangleq\dot e+\alpha e,
+\end{equation}
+where $\alpha\in\R^{n\times n}$ is a diagonal positive-definite gain. Taking the time derivative of $r$, premultiplying by $M$, substituting \eqref{eq:dyn} and using \eqref{eq:er} yield the open-loop error system
+
+\begin{mathdetails}
+\vspace{-6pt}
+\begin{align*}
+M\dot r &= M\ddot q_d - M\ddot q + M\alpha\dot e,\qquad V_m\dot q = V_m(\dot q_d+\alpha e) - V_m r\\
+M\dot r &= -\tau - d + \big[V_m(\dot q_d+\alpha e) + F_d\dot q + F_c s(\dot q) + G + M(\ddot q_d+\alpha\dot e)\big] - V_m r
+\end{align*}
+\end{mathdetails}
+
+\begin{equation}\label{eq:ol}
+M\dot r = -\tau + y_2\theta - V_m r - d,\qquad y_2\theta = V_m(\dot q_d+\alpha e) + F_d\dot q + F_c s(\dot q) + G + M(\ddot q_d+\alpha\dot e).
+\end{equation}
+The control input is that of \cite[(10)]{DF},
+\begin{equation}\label{eq:tau}
+\tau\triangleq k_1 r + y_2\hat\theta + e,
+\end{equation}
+with $k_1\in\R^{n\times n}$ constant, diagonal and positive definite. Substituting \eqref{eq:tau} in \eqref{eq:ol} and using $\tilde\theta\triangleq\theta-\hat\theta$ \cite[(11)]{DF} yield the closed-loop error system
+\begin{equation}\label{eq:cl}
+M\dot r = -k_1 r + y_2\tilde\theta - V_m r - e - d .
+\end{equation}
+The only residual in \eqref{eq:cl} is the external torque $d$, which is bounded independently of the state (Assumption~\ref{ass:d}). Nothing in \eqref{eq:cl} depends on the gait phase.
+
+\subsection{\texorpdfstring{\upd{Integral data}}{Integral data}}
+
+The auxiliary input and output functions are those of \cite[(16)--(19)]{DF},
+\begin{equation}\label{eq:UY}
+\U\triangleq\int_{t_\Delta}^{t}\tau(\rho)\,d\rho,\qquad \Y\triangleq\Phi+\int_{t_\Delta}^{t}\Psi(\rho)\,d\rho,
+\end{equation}
+where $\Phi\triangleq y_M(t)-y_M(t_\Delta)$ \cite[(18)]{DF}, $y_M(\rho)\triangleq y_M(q(\rho),\dot q(\rho))$ (Property~\ref{prop:M}), and $\Psi\theta\triangleq-\dot M_q\dot q+V_m\dot q+F_d\dot q+F_c s(\dot q)+G$. Integrating \eqref{eq:dyn} over a window $[t_\Delta,t]$ that contains no jump, as in \cite[(22)]{DF}, yields
+
+\begin{mathdetailsU}
+On a window without jumps, $\theta$ is constant, $M\dot q=y_M\theta$ (Property~\ref{prop:M}) and $\dot M=\dot M_q$, so
+\begin{align*}
+&\int_{t_\Delta}^{t}\!\big(M\ddot q+V_m\dot q+F_d\dot q+F_c s(\dot q)+G\big)d\rho = \U+\Dd,\qquad \Dd\triangleq\int_{t_\Delta}^{t}d(\rho)\,d\rho\\
+&\int_{t_\Delta}^{t}\!M\ddot q\,d\rho = \big[M\dot q\big]_{t_\Delta}^{t}-\int_{t_\Delta}^{t}\!\dot M_q\dot q\,d\rho = \Phi\,\theta-\int_{t_\Delta}^{t}\!\dot M_q\dot q\,d\rho\\
+&\Rightarrow\quad \Phi\,\theta+\int_{t_\Delta}^{t}\!\big(-\dot M_q\dot q+V_m\dot q+F_d\dot q+F_c s(\dot q)+G\big)d\rho=\Big(\Phi+\int_{t_\Delta}^{t}\!\Psi\,d\rho\Big)\theta=\Y\theta=\U+\Dd .
+\end{align*}
+\end{mathdetailsU}
+
+\begin{equation}\label{eq:window}
+\upd{\Y\theta=\U+\Dd,}
+\end{equation}
+\upd{with $\theta$ the constant value on the window. This is \cite[(22)]{DF} with the disturbance $\Dd$.} The data are normalized by a signal that grows with $\dot q$ as fast as $\Y$ \upd{can}:
+\begin{equation}\label{eq:norm}
+n(t)\triangleq1+\max_{\rho\in[t_\Delta,t]}\norm{\dot q(\rho)}^2,\qquad \Yn\triangleq\frac{\Y}{c_Y\,n},\qquad \Un\triangleq\frac{\U}{c_Y\,n},\qquad \nu\triangleq\Un-\Yn\theta=\upd{-\frac{\Dd}{c_Y\,n}},
+\end{equation}
+with $c_Y\triangleq c_M+\Delta t\,c_\psi$; the last equality follows from \eqref{eq:window} and holds on every window without a jump, in particular whenever $w(t)>0$.
+
+\begin{lemma}[Normalized data]\label{lem:data}
+Under Properties~\ref{prop:M}--\ref{prop:psi} and Assumptions~\ref{ass:theta}--\ref{ass:d}, along every solution and for all $t\geq t_0$:
+\begin{enumerate}[label=(\roman*),itemsep=1pt,topsep=2pt]
+\item $\norm{\Yn(t)}\leq1$;
+\item if $w(t)>0$, then $\norm{\nu(t)}\leq\bar\nu\triangleq\upd{\Delta t\,\bar d_\sw/c_Y}$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+\upd{Bound (i) follows from Properties~\ref{prop:M}--\ref{prop:psi} and $2a\leq1+a^2$, and bound (ii) from Assumptions~\ref{ass:theta}--\ref{ass:d}.}
+\begin{mathdetails}
+Let $\bar v^2\triangleq\max_{[t_\Delta,t]}\norm{\dot q}^2$, so $n=1+\bar v^2$ and $2\bar v\leq n$; also $t-t_\Delta\leq\Delta t$.
+
+(i) $\norm{\Phi}\leq c_M\big(\norm{\dot q(t)}+\norm{\dot q(t_\Delta)}\big)\leq2c_M\bar v\leq c_M n$ and $\norm{\int\Psi\,d\rho}\leq\Delta t\,c_\psi(1+\bar v^2)=\Delta t\,c_\psi n$, so $\norm{\Y}\leq c_Y n$.
+
+(ii) \upd{If $w(t)>0$, then $w_l>0$ on the whole window, so the window contains no jump (Assumption~\ref{ass:theta}), \eqref{eq:window} holds on it, and $\norm{d}\leq\bar d_\sw$ there. Hence $\norm{\Dd}\leq\Delta t\,\bar d_\sw$, and, since $n\geq1$, $\norm{\nu}=\norm{\Dd}/(c_Yn)\leq\Delta t\,\bar d_\sw/c_Y$.}
+\end{mathdetails}
+\end{proof}
+
+Neither bound depends on the state: $n$ grows with $\dot q$ \upd{as fast as $\Y$ can, and $\Dd$ does not grow with the state}. This is the first of the two facts that make the result global (Remark~\ref{rem:cascade}). The gate enters $\bar\nu$ through $\bar d_\sw$: only windows that lie entirely inside the learning window are used, so stance loads never reach the memory.
+
+\begin{impldetails}
+\begin{itemize}
+\item Compute $n$ with a sliding-window maximum of $\norm{\dot q}^2$ (monotone deque, $O(1)$ per sample). Any constant larger than $c_M+\Delta t\,c_\psi$ may be used as $c_Y$.
+\item The normalization scales every row of $\Y$ by the same factor, so it does not change the least-squares solution of a window; it changes only how much each window counts.
+\end{itemize}
+\end{impldetails}
+
+\subsection{Gated memory and update law}
+
+The IM and auxiliary-vector dynamics \cite[(14)--(15), (20)--(21)]{DF}, multiplied by the memory clock and started from a prior, are
+\begin{align}
+\dot\Omega &\triangleq w(t)\big(\Yn^\top\Yn-F\Omega\big), & \Omega(t_0)&=\Omega_0, \label{eq:Om}\\
+\dot\Lambda &\triangleq w(t)\big(\Yn^\top\Un-F\Lambda\big), & \Lambda(t_0)&=\Omega_0\hat\theta(t_0), \label{eq:La}\\
+F &\triangleq \mu\,\Omega\Yn^\top R\,\Yn, & R&\triangleq\big(\Yn\Omega\Yn^\top+\eta\I_n\big)^{-1}, \label{eq:F}
+\end{align}
+where $\Omega_0\succ0$ is the confidence in the prior $\hat\theta(t_0)$, and $\mu,\eta\in\R_{>0}$ are as in \cite{DF}. $\Omega\succ0$ for all $t$ (Theorem~\ref{thm:IM}), so the memory estimate
+\begin{equation}\label{eq:vm}
+\vm\triangleq\Omega^{-1}\Lambda
+\end{equation}
+is well defined. The update law is that of \cite[(13)]{DF}; with $\Lambda=\Omega\vm$ it splits into two parts,
+\begin{equation}\label{eq:update}
+\dot{\hat\theta}\triangleq\Gamma y_2^\top r-\kdf\Gamma(\Omega\hat\theta-\Lambda)=\underbrace{\Gamma y_2^\top r}_{\text{gradient}}+\underbrace{\kdf\Gamma\Omega\,(\vm-\hat\theta)}_{\text{pull toward the memory}},
+\end{equation}
+with $\Gamma\in\R^{p\times p}$ diagonal positive definite and $\kdf\in\R_{>0}$. The gradient acts at all times. The gait phase acts only on the second part, through $\Omega$ and $\vm$.
+
+\begin{impldetails}
+\begin{itemize}
+\item Compute $\vm$ by solving $\Omega\vm=\Lambda$ with a Cholesky factorization; $\Omega\succeq\rlow\I_p$, so the solve is well conditioned by construction. $\Omega$ and $\Lambda$ are frozen whenever $w=0$, so the factorization can be cached there.
+\item Choose $\Omega_0$ small in the directions to be learned: after one excitation window the data contribute about $\varsigma$ (Assumption~\ref{ass:upe}), and $\vm$ follows the data only once that exceeds the prior. A diagonal $\Omega_0$ scaled per parameter is the simplest choice.
+\end{itemize}
+\end{impldetails}
+
+\subsection{How the gait phase schedules the memory}\label{sec:schedule}
+
+The gait phase acts on the memory through $w$ alone. Five consequences of \eqref{eq:Om}--\eqref{eq:F} describe the mechanism; Section~\ref{sec:stab} uses each of them.
+
+\paragraph{(a) A clock, not a new law.} Since $\Omega$ and $\Lambda$ are constant wherever $w=0$, they are functions of the active time $\sigma\triangleq\kappa(t_0,t)$ alone, and
+
+\begin{mathdetails}
+By the chain rule, $\dot\Omega=\frac{d\Omega}{d\sigma}\,\dot\sigma=w\,\frac{d\Omega}{d\sigma}$, and likewise for $\Lambda$. Comparing with \eqref{eq:Om}--\eqref{eq:La}:
+\end{mathdetails}
+
+\[
+\frac{d\Omega}{d\sigma}=\Yn^\top\Yn-F\Omega,\qquad \frac{d\Lambda}{d\sigma}=\Yn^\top\Un-F\Lambda .
+\]
+In active time the memory is that of \cite{DF}, unchanged, driven by the windows the gate admits. The gait phase does not change the memory law; it decides when the memory's time runs ($w>0$) and how fast ($w<1$ slows it).
+
+\paragraph{(b) Frozen outside swing.} If $w=0$ on an interval, then $\Yn$ and $\Un$ are multiplied by zero in \eqref{eq:Om}--\eqref{eq:La}, so $\dot\Omega=\Oz$, $\dot\Lambda=0$ and $\vm$ is constant there: no accumulation, no forgetting and no windup, however long the stance or the stop.
+
+\paragraph{(c) A least-squares flow on the gait clock.} From \eqref{eq:Om}--\eqref{eq:vm}:
+
+\begin{mathdetails}
+\vspace{-6pt}
+\begin{align*}
+\tfrac{d}{dt}(\Omega^{-1})&=-\Omega^{-1}\dot\Omega\,\Omega^{-1}=w\big(\Omega^{-1}F-\Omega^{-1}\Yn^\top\Yn\Omega^{-1}\big)=w\big(\mu\Yn^\top R\Yn-\Omega^{-1}\Yn^\top\Yn\Omega^{-1}\big)\\
+\dot{\vm}&=\tfrac{d}{dt}(\Omega^{-1})\Lambda+\Omega^{-1}\dot\Lambda=w\big(\cancel{\mu\Yn^\top R\Yn\Lambda}-\Omega^{-1}\Yn^\top\Yn\vm-\cancel{\Omega^{-1}F\Lambda}+\Omega^{-1}\Yn^\top\Un\big)
+\end{align*}
+since $\Omega^{-1}F\Lambda=\mu\Yn^\top R\Yn\Lambda$.
+\end{mathdetails}
+
+\begin{equation}\label{eq:vmdyn}
+\dot{\vm}=-w\,\Omega^{-1}\Yn^\top\big(\Yn\vm-\Un\big),\qquad \vm(t_0)=\hat\theta(t_0).
+\end{equation}
+$\theta$ does not appear in \eqref{eq:vmdyn}: $\vm$ is computed from the admitted data alone. Each admitted window pulls $\vm$ toward the least-squares fit of that window, with gain $w\,\Omega^{-1}$; the forgetting $F$ acts on $\vm$ only through the size of $\Omega^{-1}$.
+
+\paragraph{(d) Where and how fast information is forgotten.} The forgetting term
+\[
+F\Omega=\mu\,(\Omega\Yn^\top)\,R\,(\Omega\Yn^\top)^\top
+\]
+has rank at most $n$ and vanishes in every direction $v$ with $\Yn\Omega v=0$; by Lemma~\ref{lem:H} below, $\Oz\preceq F\Omega\preceq\mu\Omega$. Hence
+\[
+\dot\Omega\succeq w(t)\big(\Yn^\top\Yn-\mu\,\Omega\big):
+\]
+in active time, information is lost at most at rate $\mu$, and only along the directions currently receiving data. Over a stride that admits $\kappa_g$ seconds of active time, every direction keeps at least the fraction $e^{-\mu\kappa_g}$ of its information, and directions that receive no data keep all of it (proof of Theorem~\ref{thm:IM}).
+
+\paragraph{(e) Only swing disturbances.} The residual $\nu$ of the admitted windows is bounded with the swing bound $\bar d_\sw$ (Lemma~\ref{lem:data}(ii)): stance loads never enter $\Omega$, $\Lambda$ or $\vm$.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.07\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.33\linewidth}@{}}
+\toprule
+Gait interval & $w$ & $\Omega$, $\Lambda$, $\vm$ & $\hat\theta$, by \eqref{eq:update}\\
+\midrule
+Stance, stops, windows straddling toe-off or heel strike & $0$ & frozen & gradient, plus a pull toward the frozen $\vm$\\
+Whole window inside the learning window & $(0,1]$ & memory of \cite{DF} running at rate $w$; forgetting only along incoming data, at most at rate $\mu w$; $\vm$ follows \eqref{eq:vmdyn} & gradient, plus a pull toward the moving $\vm$\\
+\bottomrule
+\end{tabular}
+\caption{What each part of the gait cycle does to the memory and to the estimate.}
+\label{tab:schedule}
+\end{table}
+
+Figure~\ref{fig:toy} shows the mechanism on a one-joint toy model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{fig_toy.pdf}
+\caption{\upd{Toy illustration (not the exoskeleton model): sagittal hip pendulum $J\ddot q+b\dot q+mgl\sin q=\tau+d$, $\theta=[J\ b\ mgl]^\top$ constant except for a load change $\Delta J=+0.12$\,kg$\cdot$m$^2$, $\Delta(mgl)=+5$\,N$\cdot$m at 52\,s, during a stop from 45 to 60\,s (dotted line)}; $d=0.4\sin(17t)$\,N$\cdot$m in swing and $d=-6\sin q+3$\,N$\cdot$m in stance and while standing; stride 1.1\,s, reference amplitude 0.5\,rad plus two harmonics, learning window at 60--98\,\% of the cycle, $\Delta t=0.1$\,s, $\mu=1$, $\eta=10^{-6}$; same controller \eqref{eq:tau}, \eqref{eq:update} in both runs. (a) The memory clock is on for about 0.32\,s per stride. (b) $\vm$ changes only while $w>0$ (shaded) and is constant in between, while $\hat\theta$ moves at all times. (c)--(d) The gated memory \upd{converges to $\theta$ before the stop,} holds through the stop and the load change, and, once walking resumes, forgets the unloaded data in active time (Corollary~\ref{cor:memjump}): quickly for $J$, and slowly for $mgl$, which is the weakly excited direction (smallest eigenvalue of $\Omega$) in this toy. The ungated memory ($w\equiv1$) also admits stance and standing windows, whose residual is the ground torque, and is pulled away from $\theta$, most visibly during the stop. \upd{[To do: regenerate \texttt{fig\_toy.pdf} with the drift set to zero. The current file shows the drift run of November 30, so check panels (c)--(d) against this caption.]}}
+\label{fig:toy}
+\end{figure}
+
+\begin{remark}[Gating and directional forgetting do different jobs]\label{rem:retention}
+With exponential forgetting and the same data, $\dot\Omega_{ef}=-\ell\,\Omega_{ef}+\Yn^\top\Yn$, a stop of length $T_s$ multiplies $\Omega_{ef}$ by $e^{-\ell T_s}$, so no uniform lower bound exists when stops can be arbitrarily long. Gating it, $\dot\Omega_{ef}=w(-\ell\,\Omega_{ef}+\Yn^\top\Yn)$, removes the decay during stops but still forgets in all $p$ directions throughout swing, whereas $F\Omega$ has rank at most $n$ \cite{KK84}. The gate decides \emph{when} the memory forgets; directional forgetting decides \emph{where}.
+\end{remark}
+
+%=====================================================================
+\section{Stability Analysis}\label{sec:stab}
+
+\begin{lemma}[{\cite[Lemma 1]{DF}}]\label{lem:H}
+Let $A\in\R^{m\times m}$ with $A=A^\top\succeq0$, $Q\in\R^{n\times m}$, $\mathcal{R}_A\triangleq(QAQ^\top+\eta\I_n)^{-1}$ and $H\triangleq A^{1/2}Q^\top\mathcal{R}_AQA^{1/2}$. Then $\mathcal{R}_A$ is well defined and $0\preceq H\prec\I_m$.
+\end{lemma}
+
+\begin{lemma}[{\cite[Lemma 3]{DF}}]\label{lem:danskin}
+If $\mathcal{M}$ is a locally absolutely continuous symmetric matrix-valued function, then $\lmax\{\mathcal{M}(t)\}$ is locally absolutely continuous and, for almost every $t$, $\frac{d}{dt}\lmax\{\mathcal{M}(t)\}\leq v^\top(t)\dot{\mathcal{M}}(t)v(t)$ for a unit eigenvector $v(t)$ associated with $\lmax\{\mathcal{M}(t)\}$.
+\end{lemma}
+
+\begin{assumption}[Active-time uPE]\label{ass:upe}
+There exist $\T,\varsigma\in\R_{>0}$, independent of $t_0$ and of the initial conditions, such that
+\begin{equation}\label{eq:upe}
+\int_s^t w(\rho)\,\Yn^\top(\rho)\Yn(\rho)\,d\rho\succeq\varsigma\,\I_p,\qquad\forall\, t_0\leq s\leq t \text{ with } \kappa(s,t)\geq\T .
+\end{equation}
+\end{assumption}
+
+With $w\equiv1$, \eqref{eq:upe} is \cite[Assumption 4]{DF} with $U=\I_p$. Here the window is measured in active time, so stance and stops do not count toward $\T$. The prior $\Omega_0\succ0$ replaces \cite[Assumption 3]{DF} (uFE), and \cite[Assumption 5]{DF}, on the jumps, is not needed. Like any excitation condition, \eqref{eq:upe} is a condition on the regressor along the solution.
+
+\begin{impldetails}
+Assumption~\ref{ass:upe} can be checked before any closed-loop test: $\Yn$ depends only on $q$ and $\dot q$, so compute it from recorded walking (e.g., the zero-torque baseline block), accumulate $\int w\,\Yn^\top\Yn$ over consecutive groups of strides, and read $\varsigma$, $\T$ and the poorly excited directions from its eigendecomposition.
+\end{impldetails}
+
+\subsection{Information matrix}
+
+\begin{theorem}[Bounds on the gated IM]\label{thm:IM}
+Let Properties~\ref{prop:M}--\ref{prop:psi} and Assumption~\ref{ass:upe} hold. Then, on the interval of existence of the closed-loop solution, $\rlow\,\I_p\preceq\Omega(t)\preceq\rup\,\I_p$, with
+\begin{equation}\label{eq:bounds}
+\rlow\triangleq e^{-\mu\T}\min\{\lmin\{\Omega_0\},\varsigma\},\qquad \rup\triangleq\max\{\lmax\{\Omega_0\},\lambda^\star\},\qquad \lambda^\star\triangleq\frac{1+\sqrt{1+4\mu\eta}}{2\mu}.
+\end{equation}
+The constants depend only on $(\Omega_0,\mu,\eta,\T,\varsigma)$: not on the state and not on $\theta$, so the bounds hold across load changes.
+\end{theorem}
+
+\begin{proof}
+\emph{Lower bound.} The argument of \cite[Lemma 2]{DF} is repeated with the clock $w$:
+
+\begin{mathdetails}
+Fix a unit $v\in\R^p$ and let $a_v\triangleq v^\top\Omega v$, $S\triangleq\Yn^\top\Yn$. While $\Omega\succ0$, Lemma~\ref{lem:H} with $A=\Omega$, $Q=\Yn$ gives $\Omega\Yn^\top R\Yn\Omega=\Omega^{1/2}H\Omega^{1/2}\preceq\Omega$, as in \cite[(35)]{DF}, so, by \eqref{eq:Om},
+\[
+\dot a_v=w\big(v^\top Sv-\mu\,v^\top\Omega\Yn^\top R\Yn\Omega v\big)\geq-\mu\,w\,a_v+w\,v^\top Sv .
+\]
+Multiplying by $e^{\mu\kappa(t_0,\rho)}$ and integrating over $[s,t]$:
+\begin{align*}
+\tfrac{d}{d\rho}\big(e^{\mu\kappa(t_0,\rho)}a_v(\rho)\big)&\geq e^{\mu\kappa(t_0,\rho)}\,w\,v^\top S(\rho)v\\
+a_v(t)&\geq e^{-\mu\kappa(s,t)}a_v(s)+\int_s^t e^{-\mu\kappa(\rho,t)}\,w\,v^\top S(\rho)v\,d\rho .
+\end{align*}
+If $\kappa(t_0,t)\leq\T$, take $s=t_0$ and drop the integral: $a_v(t)\geq e^{-\mu\T}\lmin\{\Omega_0\}$.
+
+If $\kappa(t_0,t)>\T$, take $s^*\in(t_0,t)$ with $\kappa(s^*,t)=\T$ (continuity of $\kappa(\cdot,t)$), drop the first term, and use $e^{-\mu\kappa(\rho,t)}\geq e^{-\mu\T}$ for $\rho\geq s^*$ and \eqref{eq:upe}:
+\[
+a_v(t)\geq e^{-\mu\T}\,v^\top\Big(\int_{s^*}^t w\,S\,d\rho\Big)v\geq e^{-\mu\T}\varsigma .
+\]
+Dropping $S\succeq0$ instead gives $a_v(t)\geq e^{-\mu\kappa(s,t)}a_v(s)$, the per-stride retention in Section~\ref{sec:schedule}(d).
+\end{mathdetails}
+
+Hence $\Omega\succeq\rlow\I_p$. Since $\rlow$ is uniform, the continuation argument of \cite[Lemma 2]{DF} gives $\Omega\succ0$ on the whole interval.
+
+\emph{Upper bound.}
+
+\begin{mathdetails}
+Let $\lambda_\Omega\triangleq\lmax\{\Omega\}$ with unit eigenvector $v_\Omega$. By Lemma~\ref{lem:danskin} and \eqref{eq:Om},
+\[
+\dot\lambda_\Omega\leq w\big(\norm{\Yn v_\Omega}^2-\mu\,v_\Omega^\top\Omega\Yn^\top R\Yn\Omega v_\Omega\big).
+\]
+By Lemma~\ref{lem:data}(i), $\Yn\Omega\Yn^\top\preceq\lambda_\Omega\I$, so $R\succeq(\lambda_\Omega+\eta)^{-1}\I$. With $\Omega v_\Omega=\lambda_\Omega v_\Omega$, this is \cite[(49)]{DF} with $\bar y=1$, multiplied by $w\geq0$:
+\[
+\dot\lambda_\Omega\leq w\,\norm{\Yn v_\Omega}^2\Big(1-\frac{\mu\lambda_\Omega^2}{\lambda_\Omega+\eta}\Big),\qquad
+1-\frac{\mu\lambda_\Omega^2}{\lambda_\Omega+\eta}\leq0\iff\mu\lambda_\Omega^2-\lambda_\Omega-\eta\geq0\iff\lambda_\Omega\geq\lambda^\star .
+\]
+\end{mathdetails}
+
+Since $\lambda_\Omega(t_0)=\lmax\{\Omega_0\}\leq\rup$, the contradiction argument after \cite[(51)]{DF} gives $\lambda_\Omega\leq\rup$.
+\end{proof}
+
+With $w\equiv1$, Theorem~\ref{thm:IM} is \cite[Theorem 1]{DF} with $\bar y=1$. It needs no bound on $\Y$, because of the normalization, and frozen intervals cost nothing: the bounds hold however long the user stands or the treadmill stops.
+
+\subsection{Memory error}
+
+The memory error and the mismatch energy are \cite[(65), (61)]{DF},
+\begin{equation}\label{eq:vt}
+\vt\triangleq\vm-\theta=\Omega^{-1}\Lt,\qquad \Lt\triangleq\Lambda-\Omega\theta,\qquad \Ww\triangleq\vt^\top\Omega\vt,\qquad \vt(t_0)=\hat\theta(t_0)-\theta(t_0)=-\tilde\theta(t_0).
+\end{equation}
+
+\begin{updated}[Rewritten for constant parameters between jumps: memory error between jumps]
+Between jumps $\theta$ is constant, so $\dot{\vt}=\dot\vm$. Substituting the data identity $\Un=\Yn\theta+\nu$ from \eqref{eq:norm} in \eqref{eq:vmdyn} gives the memory-error dynamics
+\begin{equation}\label{eq:vtdyn}
+\dot{\vt}=-w\,\Omega^{-1}\Yn^\top\big(\Yn\vt-\nu\big),\qquad t_{\theta,i}\leq t<t_{\theta,i+1},
+\end{equation}
+with $t_{\theta,0}\triangleq t_0$ and $t_{\theta,N+1}\triangleq\infty$. They are linear in $\vt$, with the input $w\nu$, and $\norm{w\nu}\leq w\bar\nu$ at every $t$: by Lemma~\ref{lem:data}(ii) where $w>0$, and trivially where $w=0$. Let $X(t,s)$ be the transition matrix of $\dot x=-w(t)\,\Omega^{-1}(t)\Yn^\top(t)\Yn(t)\,x$, and let $\norm{x}_{\Omega(t)}\triangleq\big(x^\top\Omega(t)x\big)^{1/2}$ be the norm weighted by the information matrix, so that $\Ww=\norm{\vt}_\Omega^2$.
+
+\begin{lemma}[Memory error between jumps]\label{lem:memory}
+Let Properties~\ref{prop:M}--\ref{prop:psi} and Assumptions~\ref{ass:theta}, \ref{ass:d} and \ref{ass:upe} hold. Then, for all $t_{\theta,i}\leq s\leq t<t_{\theta,i+1}$ in the interval of existence,
+\begin{equation}\label{eq:vtid}
+\vt(t)=X(t,s)\,\vt(s)+\int_s^tX(t,\rho)\,w\,\Omega^{-1}\Yn^\top\nu\,d\rho,
+\end{equation}
+\begin{align}
+\norm{X(t,s)\,x}_{\Omega(t)}&\leq(1-c)^{\lfloor\kappa(s,t)/\T\rfloor/2}\norm{x}_{\Omega(s)}\qquad\forall x\in\R^p, \label{eq:X}\\
+\sqrt{\Ww(t)}&\leq(1-c)^{\lfloor\kappa(s,t)/\T\rfloor/2}\sqrt{\Ww(s)}+\frac{\gamma_c\,\bar\nu}{\sqrt{\rlow}}, \label{eq:ISS}
+\end{align}
+where $c\triangleq\min\big\{1,\ \varsigma/\big(2\rup\,(1+\T^2/\rlow^2)\big)\big\}$ and $\gamma_c\triangleq\T/\big(1-\sqrt{1-c}\big)$. Consequently, if $N=0$,
+\begin{equation}\label{eq:Wbar}
+\Ww(t)\leq\bar\Ww\triangleq\Big(\sqrt{\rup}\,\norm{\tilde\theta(t_0)}+\frac{\gamma_c\,\bar\nu}{\sqrt{\rlow}}\Big)^2,\qquad \norm{\vt(t)}\leq\bar\vartheta\triangleq\sqrt{\bar\Ww/\rlow},\qquad\forall t\geq t_0,
+\end{equation}
+and, if $\kappa(t_0,t)\to\infty$, $\limsup_{t\to\infty}\Ww(t)\leq\Ww_\infty\triangleq\gamma_c^2\bar\nu^2/\rlow$ and $\limsup_{t\to\infty}\norm{\vt(t)}\leq\bar\vartheta_\infty\triangleq\gamma_c\bar\nu/\rlow$.
+\end{lemma}
+
+\begin{proof}
+\emph{Homogeneous part.}
+
+\begin{mathdetails}
+Let $\Ww_x\triangleq x^\top\Omega x$ and $S\triangleq\Yn^\top\Yn$. With \eqref{eq:Om},
+\begin{align*}
+\dot\Ww_x&=2x^\top\Omega\dot x+x^\top\dot\Omega x=-2w\,x^\top Sx+w\,x^\top Sx-w\mu\,x^\top\Omega\Yn^\top R\Yn\Omega x\\
+&=-w\norm{\Yn x}^2-w\mu\norm{R^{1/2}\Yn\Omega x}^2\leq-w\norm{\Yn x}^2 .
+\end{align*}
+\emph{One active window.} Let $a<b$ with $\kappa(a,b)=\T$ and $I\triangleq\int_a^b w\norm{\Yn x}^2d\rho$, so $\Ww_x(b)\leq\Ww_x(a)-I$. By Lemma~\ref{lem:data}(i), Theorem~\ref{thm:IM} and the Cauchy--Schwarz inequality with weight $w$, for $\rho\in[a,b]$:
+\begin{align*}
+\norm{x(\rho)-x(a)}&\leq\int_a^\rho w\norm{\Omega^{-1}\Yn^\top}\norm{\Yn x}\,d\rho'\leq\rlow^{-1}\Big(\int_a^b w\Big)^{1/2}\Big(\int_a^b w\norm{\Yn x}^2\Big)^{1/2}=\rlow^{-1}\sqrt{\T I}\\
+\norm{\Yn(\rho)x(a)}^2&\leq2\norm{\Yn(\rho)x(\rho)}^2+2\norm{x(\rho)-x(a)}^2\leq2\norm{\Yn(\rho)x(\rho)}^2+2\,\T I/\rlow^2 .
+\end{align*}
+Multiplying by $w(\rho)$, integrating over $[a,b]$, and using \eqref{eq:upe} and $\Ww_x(a)\leq\rup\norm{x(a)}^2$:
+\begin{align*}
+\varsigma\norm{x(a)}^2&\leq x^\top(a)\Big(\int_a^b w\,S\,d\rho\Big)x(a)\leq2I\,\big(1+\T^2/\rlow^2\big)\\
+I&\geq c\,\Ww_x(a)\quad\Rightarrow\quad\Ww_x(b)\leq(1-c)\,\Ww_x(a).
+\end{align*}
+If the unclipped $c$ exceeds 1, then $\Ww_x(a)=0$, so $c=1$ remains valid.
+
+\emph{Many windows.} Let $k\triangleq\lfloor\kappa(s,t)/\T\rfloor$ and $s=s_0<\dots<s_k\leq t$ with $\kappa(s_{j-1},s_j)=\T$. Applying the one-window bound $k$ times, and $\dot\Ww_x\leq0$ on $[s_k,t]$, gives $\Ww_x(t)\leq(1-c)^k\,\Ww_x(s)$, which is \eqref{eq:X}. Since $\rlow\norm{x}^2\leq\Ww_x\leq\rup\norm{x}^2$, it also gives the Euclidean bound $\norm{X(t,s)}\leq\sqrt{\rup/\rlow}\,(1-c)^{k/2}$ of the November 30 version.
+\end{mathdetails}
+
+\emph{Identity.} \eqref{eq:vtdyn} is linear in $\vt$, with bounded coefficients, so variation of constants applies.
+
+\begin{mathdetails}
+Since $\partial_\rho X(t,\rho)=X(t,\rho)\,w\,\Omega^{-1}\Yn^\top\Yn$ and $X(t,t)=\I$, \eqref{eq:vtdyn} gives
+\[
+\frac{d}{d\rho}\big(X(t,\rho)\vt(\rho)\big)=X(t,\rho)\big(w\,\Omega^{-1}\Yn^\top\Yn\vt+\dot{\vt}\big)=X(t,\rho)\,w\,\Omega^{-1}\Yn^\top\nu .
+\]
+Integrating over $[s,t]$ gives \eqref{eq:vtid}.
+\end{mathdetails}
+
+\emph{Windows.} The bound \eqref{eq:ISS} follows by taking the $\Omega(t)$-norm of \eqref{eq:vtid} and splitting $[s,t]$ into consecutive active windows.
+
+\begin{mathdetails}
+Let $k\triangleq\lfloor\kappa(s,t)/\T\rfloor$, $\sigma_0\triangleq t$, $\sigma_j\in[s,t]$ with $\kappa(\sigma_j,t)=j\T$ for $j=1,\dots,k$, $\sigma_{k+1}\triangleq s$ and $\mathcal{I}_j\triangleq[\sigma_{j+1},\sigma_j]$. For $\rho\in\mathcal{I}_j$, $\kappa(\rho,t)\geq j\T$, so, by \eqref{eq:X}, $\norm{X(t,\rho)x}_{\Omega(t)}\leq(1-c)^{j/2}\norm{x}_{\Omega(\rho)}$. With $x=w\,\Omega^{-1}\Yn^\top\nu$, Lemma~\ref{lem:data}(i) and Theorem~\ref{thm:IM},
+\[
+\norm{x}_\Omega^2=w^2\,\nu^\top\Yn\Omega^{-1}\Yn^\top\nu\leq\frac{w^2\norm{\nu}^2}{\rlow}\leq\frac{w^2\bar\nu^2}{\rlow}.
+\]
+The norm of an integral is at most the integral of the norm, and $\int_{\mathcal{I}_j}w\,d\rho\leq\T$. Hence, using \eqref{eq:X} on the first term of \eqref{eq:vtid},
+\[
+\sqrt{\Ww(t)}\leq(1-c)^{k/2}\sqrt{\Ww(s)}+\sum_{j=0}^{k}(1-c)^{j/2}\,\frac{\T\,\bar\nu}{\sqrt{\rlow}}\leq(1-c)^{k/2}\sqrt{\Ww(s)}+\frac{\gamma_c\,\bar\nu}{\sqrt{\rlow}},
+\]
+since $\sum_{j\geq0}(1-c)^{j/2}=1/\big(1-\sqrt{1-c}\big)=\gamma_c/\T$.
+\end{mathdetails}
+
+\emph{Bounds.}
+
+\begin{mathdetails}
+With $N=0$, the interval is $[t_0,\infty)$. Take $s=t_0$: $\sqrt{\Ww(t_0)}=\norm{\tilde\theta(t_0)}_{\Omega_0}\leq\sqrt{\rup}\,\norm{\tilde\theta(t_0)}$, since $\lmax\{\Omega_0\}\leq\rup$, and $(1-c)^{k/2}\leq1$, so \eqref{eq:ISS} gives $\Ww\leq\bar\Ww$; $\norm{\vt}^2\leq\Ww/\rlow$ by Theorem~\ref{thm:IM}. If $\kappa(t_0,t)\to\infty$, fix $s$ and let $t\to\infty$ in \eqref{eq:ISS}: $\kappa(s,t)\to\infty$ and $\Ww(s)$ is finite, so $\limsup\sqrt{\Ww}\leq\gamma_c\bar\nu/\sqrt{\rlow}$.
+\end{mathdetails}
+\end{proof}
+
+Lemma~\ref{lem:memory} is the classical exponential stability of least-squares error dynamics under persistent excitation \cite{IS96}, stated in active time and in the norm weighted by $\Omega$, which keeps the condition number $\rup/\rlow$ out of the bounds. It replaces \cite[Lemma 4]{DF}, whose bound \cite[(68)]{DF} grows linearly in time when $\nu$ is persistent. Like Theorem~\ref{thm:IM}, it is a priori: \eqref{eq:Wbar} involves only the memory constants, $\bar\nu$ and the prior error, not the closed-loop solution.
+\end{updated}
+
+\begin{remark}[\upd{Parameter changes seen by the memory clock}]\label{rem:clock}
+\upd{(i) Where $w=0$, the integrand of \eqref{eq:vtid} vanishes and $X(t,\cdot)$ is constant, so the memory error is frozen in stance and during stops. $\theta$ changes only during stops (Assumption~\ref{ass:theta}), so the memory sees each change as a jump at an instant with $w=0$, and forgets it in active time (Corollary~\ref{cor:memjump}). A stop of any length adds no active time, so the bounds need no duty-cycle or dwell-time condition.}
+\upd{(ii) For uninterrupted walking with strides of at most $t_g$ seconds, each admitting at least $\kappa_g$ seconds of active time, $\T$ active seconds take at most $(\T/\kappa_g+2)\,t_g$ wall seconds; for example, $\T=10$\,s, $\kappa_g=0.25$\,s and $t_g=1.2$\,s give about 40 strides, or at most 50.4\,s. Each such stretch multiplies what remains of a jump by at most $\sqrt{1-c}$ in the norm of \eqref{eq:ISS}.}
+\upd{(iii) The gate trades forgetting speed against contamination. Without it ($w\equiv1$), $\kappa(s,t)=t-s$, so a jump is forgotten about $t_g/\kappa_g$ times faster in wall time (4 to 5 in walking), but stance windows are admitted and $\bar\nu$ must use $\bar d$ instead of $\bar d_\sw$. With it, only swing disturbances enter $\bar\nu$, and therefore $\Ww_\infty$. A wider learning window speeds up forgetting at the cost of a larger $\bar d_\sw$.}
+\end{remark}
+
+\begin{updated}[Rewritten for constant parameters between jumps: the memory after a load change]
+\begin{corollary}[Memory after a load change]\label{cor:memjump}
+Let the assumptions of Lemma~\ref{lem:memory} hold, and let $t_{\theta,i}$, $i\geq1$, be a jump. Then:
+\begin{enumerate}[label=(\roman*),itemsep=1pt,topsep=2pt]
+\item $\vm(t_{\theta,i})=\vm(t_{\theta,i}^-)$, $\vt(t_{\theta,i})=\vt(t_{\theta,i}^-)-\Delta\theta_i$, and $\sqrt{\Ww(t_{\theta,i})}\leq\sqrt{\Ww(t_{\theta,i}^-)}+\sqrt{\rup}\,\norm{\Delta\theta_i}$;
+\item for $t_{\theta,i}\leq t<t_{\theta,i+1}$,
+\[
+\sqrt{\Ww(t)}\leq\underbrace{(1-c)^{\lfloor\kappa(t_{\theta,i},t)/\T\rfloor/2}\Big(\sqrt{\Ww(t_{\theta,i}^-)}+\sqrt{\rup}\,\norm{\Delta\theta_i}\Big)}_{\text{forgotten in active time}}+\underbrace{\frac{\gamma_c\,\bar\nu}{\sqrt{\rlow}}}_{\text{jump-free part}};
+\]
+\item for each $i=0,\dots,N$, $\Ww(t)\leq\bar\Ww_i$ for $t_{\theta,i}\leq t<t_{\theta,i+1}$, where $\bar\Ww_0\triangleq\bar\Ww$ of \eqref{eq:Wbar} and
+\[
+\sqrt{\bar\Ww_i}\triangleq\sqrt{\bar\Ww_{i-1}}+\sqrt{\rup}\,\norm{\Delta\theta_i}+\frac{\gamma_c\,\bar\nu}{\sqrt{\rlow}}\qquad(i\geq1);
+\]
+and, if $\kappa(t_{\theta,N},t)\to\infty$, $\limsup_{t\to\infty}\Ww(t)\leq\Ww_\infty$ of Lemma~\ref{lem:memory}, which does not depend on the jumps.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(i) follows from the continuity of the memory, (ii) from \eqref{eq:ISS} started at the jump, and (iii) by induction over the intervals.
+\begin{mathdetails}
+(i) $\Omega$ and $\Lambda$ are integrals of bounded functions, hence continuous at $t_{\theta,i}$, and constant during the stop (Section~\ref{sec:schedule}(b)). So $\vm=\Omega^{-1}\Lambda$ is continuous, and $\vt=\vm-\theta$ jumps by $-\Delta\theta_i$. Since $\Omega$ is continuous, the norm $\norm{\cdot}_{\Omega(t_{\theta,i})}$ is the same on both sides of the jump, and $\norm{\Delta\theta_i}_{\Omega}\leq\sqrt{\rup}\,\norm{\Delta\theta_i}$ by Theorem~\ref{thm:IM}.
+
+(ii) Apply \eqref{eq:ISS} with $s=t_{\theta,i}$, which is allowed because $\theta$ is constant on $[t_{\theta,i},t_{\theta,i+1})$, and use (i).
+
+(iii) For $i=0$, this is \eqref{eq:Wbar} on $[t_0,t_{\theta,1})$. For $i\geq1$, $\Ww(t_{\theta,i}^-)\leq\bar\Ww_{i-1}$, as a left limit of a function bounded by $\bar\Ww_{i-1}$ on the previous interval; then (ii) with $(1-c)^{(\cdot)}\leq1$ gives $\Ww\leq\bar\Ww_i$. On the last interval $[t_{\theta,N},\infty)$, the limit argument of Lemma~\ref{lem:memory} with $s=t_{\theta,N}$ gives $\Ww_\infty$.
+\end{mathdetails}
+\end{proof}
+
+Read with Lemma~\ref{lem:memory}, Corollary~\ref{cor:memjump} says four things:
+\begin{itemize}
+\item At the load change, the memory error jumps by exactly $-\Delta\theta_i$: the memory still describes the unloaded leg, and it keeps doing so for the rest of the stop, since nothing is admitted.
+\item Once walking resumes, the contribution of the jump decays geometrically in active time, by the factor $\sqrt{1-c}$ per $\T$ seconds of admitted data. After $k$ strides with $\kappa_g$ seconds of active time each, it has been multiplied by $(1-c)^{\lfloor k\kappa_g/\T\rfloor/2}$. Time spent standing neither counts nor hurts.
+\item The remaining part of the bound, $\gamma_c\bar\nu/\sqrt{\rlow}$, is the same as without jumps, so the load change leaves no trace in the ultimate bound $\Ww_\infty$. In \cite[Theorem 3]{DF}, by contrast, the radius accumulates every jump.
+\item The transient bound $\bar\Ww_i$ grows with each jump. With finitely many jumps (two per session in the protocol), it stays finite, and it does not enter $\Ww_\infty$.
+\end{itemize}
+The rate is set by $c$, that is, by the excitation $\varsigma$: a change along a well-excited direction is forgotten quickly, and one along a weakly excited direction slowly (Figure~\ref{fig:toy}(c)--(d)).
+\end{updated}
+
+\begin{impldetails}
+\begin{itemize}
+\item Attach and remove the mass with the treadmill stopped and $g=0$; then $w_l(t_{\theta,i})=0$ holds exactly. Check that $\Omega$ and $\Lambda$ are bit-exactly constant over the whole stop.
+\item The experimenter's handling of the leg is part of $d$ during the stop. It never reaches the memory, because $w=0$, and in the tracking bound it is covered by $\bar d$.
+\item The known $\Delta\theta_i$, computed from the mass and its mount (change of mass, first moment and inertia), is the ground truth: log $\norm{\vm-\theta(t_{\theta,i})}$ per stride. $c$ is conservative, so compare methods by the measured decay, not by the predicted one.
+\item Before the session, project the expected $\Delta\theta_i$ on the eigenvectors of $\int w\,\Yn^\top\Yn$ from recorded walking (the box after Assumption~\ref{ass:upe}). Its components along weakly excited directions will be forgotten slowly; in the toy, that is the gravity parameter.
+\item During the stop, the gradient in \eqref{eq:update} still runs, and the pull toward the frozen $\vm$ holds $\hat\theta$ near the unloaded values. After walking resumes, $\hat\theta$ follows the gradient and the memory.
+\end{itemize}
+\end{impldetails}
+
+\subsection{Tracking}
+
+\begin{theorem}[Global uniformly ultimately bounded tracking and estimation]\label{thm:uub}
+Let \cite[Properties 1--3]{DF}, Properties~\ref{prop:M}--\ref{prop:psi} and Assumptions~\ref{ass:theta}--\ref{ass:upe} hold with no jumps ($N=0$; Corollary~\ref{cor:trackjump} covers $N\geq1$). Then, for \eqref{eq:dyn} with the control input \eqref{eq:tau}, the memory \eqref{eq:clock}, \eqref{eq:norm}--\eqref{eq:F} and the update law \eqref{eq:update}, every solution exists on $[t_0,\infty)$, all closed-loop signals are bounded, and, for every initial condition,
+\begin{equation}\label{eq:uub}
+\norm{z(t)}^2\leq\frac{\beta_2}{\beta_1}\norm{z(t_0)}^2\exp\Big(-\frac{\Xi}{\beta_2}(t-t_0)\Big)+\frac{\beta_2\,\epsilon}{\beta_1\Xi},\qquad\forall t\geq t_0,
+\end{equation}
+\begin{equation}\label{eq:Xi}
+\upd{\Xi\triangleq\min\Big\{\lmin\{\alpha\},\ \frac{k}{2},\ \frac{\kdf\rlow}{2}\Big\},\qquad \epsilon\triangleq\frac{\bar d^2}{2k}+\frac{\kdf}{2}\bar\Ww,\qquad k\triangleq\lmin\{k_1\},}
+\end{equation}
+with $z\triangleq[e^\top\ r^\top\ \tilde\theta^\top]^\top$ and $\beta_1$, $\beta_2$ as in \cite[(53), (55)]{DF}, $\rlow$ in \eqref{eq:bounds} and $\bar\Ww$ in \eqref{eq:Wbar}. If $\kappa(t_0,t)\to\infty$, $\bar\Ww$ may be replaced by $\Ww_\infty$ in the ultimate bound $\limsup_{t\to\infty}\norm{z(t)}^2\leq\beta_2\epsilon/(\beta_1\Xi)$.
+\end{theorem}
+
+\begin{proof}
+Consider $V$ in \cite[(54)]{DF},
+\[
+V\triangleq\tfrac12e^\top e+\tfrac12r^\top Mr+\tfrac12\tilde\theta^\top\Gamma^{-1}\tilde\theta,
+\]
+which satisfies $\beta_1\norm{z}^2\leq V\leq\beta_2\norm{z}^2$ \cite[(55)]{DF}; $\alpha$ does not appear in $V$, so $\beta_1,\beta_2$ are unchanged. Taking its time derivative along \eqref{eq:er}, \eqref{eq:cl} and \eqref{eq:update} yields
+
+\begin{mathdetailsU}
+With $\theta$ constant, $\dot{\tilde\theta}=-\dot{\hat\theta}$ and $\dot M=\dot M_q$. By \eqref{eq:update} and \eqref{eq:vt}, $\dot{\hat\theta}=\Gamma y_2^\top r+\kdf\Gamma\Omega(\tilde\theta+\vt)$, since $\vm-\hat\theta=\vt+\tilde\theta$. Hence
+\begin{align*}
+\dot V&=e^\top\dot e+r^\top M\dot r+\tfrac12r^\top\dot M_qr-\tilde\theta^\top\Gamma^{-1}\dot{\hat\theta}\\
+&=e^\top r-e^\top\alpha e-r^\top k_1r+r^\top y_2\tilde\theta-r^\top V_mr-r^\top e-r^\top d+\tfrac12r^\top\dot M_qr\\
+&\quad-\tilde\theta^\top y_2^\top r-\kdf\tilde\theta^\top\Omega\tilde\theta-\kdf\tilde\theta^\top\Omega\vt .
+\end{align*}
+Cancellations:
+\begin{itemize}
+\item $e^\top r-r^\top e=0$;
+\item $\tfrac12r^\top\dot M_qr-r^\top V_mr=\tfrac12r^\top(\dot M_q-2V_m)r=0$ by \cite[Property 2]{DF};
+\item $r^\top y_2\tilde\theta-\tilde\theta^\top y_2^\top r=0$.
+\end{itemize}
+\end{mathdetailsU}
+
+\begin{equation}\label{eq:Vdot}
+\upd{\dot V=-e^\top\alpha e-r^\top k_1r-\kdf\tilde\theta^\top\Omega\tilde\theta-\kdf\tilde\theta^\top\Omega\vt-r^\top d,}
+\end{equation}
+which is \cite[(71)]{DF} before bounding, plus $-r^\top d$. Every term is bounded without any bound on the state:
+
+\begin{mathdetailsU}
+Young's inequality and Assumption~\ref{ass:d} give
+\[
+\kdf|\tilde\theta^\top\Omega\vt|=\kdf\big|(\Omega^{1/2}\tilde\theta)^\top(\Omega^{1/2}\vt)\big|\leq\tfrac{\kdf}{2}\tilde\theta^\top\Omega\tilde\theta+\tfrac{\kdf}{2}\Ww,\qquad |r^\top d|\leq\tfrac{k}{2}\norm{r}^2+\tfrac{\bar d^2}{2k}.
+\]
+Using $e^\top\alpha e\geq\lmin\{\alpha\}\norm{e}^2$, $r^\top k_1r\geq k\norm{r}^2$, $\tilde\theta^\top\Omega\tilde\theta\geq\rlow\norm{\tilde\theta}^2$ (Theorem~\ref{thm:IM}) and $\Ww\leq\bar\Ww$ (Lemma~\ref{lem:memory}):
+\[
+\dot V\leq-\lmin\{\alpha\}\norm{e}^2-\tfrac{k}{2}\norm{r}^2-\tfrac{\kdf\rlow}{2}\norm{\tilde\theta}^2+\epsilon\leq-\Xi\norm{z}^2+\epsilon\leq-\tfrac{\Xi}{\beta_2}V+\epsilon,
+\]
+where $\Xi>0$ for every choice of the gains. By the comparison lemma \cite[Lemma 3.4]{Kh02},
+\[
+V(t)\leq V(t_0)e^{-\Xi(t-t_0)/\beta_2}+\tfrac{\beta_2\epsilon}{\Xi}\big(1-e^{-\Xi(t-t_0)/\beta_2}\big),\qquad \beta_1\norm{z}^2\leq V\leq\beta_2\norm{z}^2\quad\Rightarrow\quad\eqref{eq:uub}.
+\]
+\end{mathdetailsU}
+
+For the refinement with $\Ww_\infty$: given $\epsilon'>0$, $\Ww(t)\leq\Ww_\infty+\epsilon'$ for all large $t$, and the same argument from that time on gives the bound with $\Ww_\infty+\epsilon'$, where $\epsilon'$ is arbitrary.
+
+\emph{Signal chasing.} By \eqref{eq:uub}, $e,r,\tilde\theta\in\mathcal{L}_\infty$, and $\hat\theta=\theta-\tilde\theta\in\mathcal{L}_\infty$ by Assumption~\ref{ass:theta}. By Assumption~\ref{ass:ref} and \eqref{eq:er}, $q=q_d-e$ and $\dot q=\dot q_d-r+\alpha e$ are bounded: the bound on the state is a conclusion, not an assumption. Then $y_2,y_M,\Phi,\Psi,\Y\in\mathcal{L}_\infty$ by \cite[Property 3]{DF}, $\tau\in\mathcal{L}_\infty$ by \eqref{eq:tau}, and $\U,n,\Yn,\Un\in\mathcal{L}_\infty$. $\Omega\in\mathcal{L}_\infty$ by Theorem~\ref{thm:IM}, $\vm=\theta+\vt\in\mathcal{L}_\infty$ by Lemma~\ref{lem:memory}, and $\Lambda=\Omega\vm\in\mathcal{L}_\infty$. $\dot{\hat\theta}\in\mathcal{L}_\infty$ by \eqref{eq:update}, $\dot\Omega,\dot\Lambda\in\mathcal{L}_\infty$ by \eqref{eq:Om}--\eqref{eq:La}, and $\ddot q\in\mathcal{L}_\infty$ by \eqref{eq:dyn} and \cite[Property 1]{DF}.
+
+\emph{Existence.} The closed loop is a retarded functional differential equation with delay $\Delta t$: $\U$ and $\Y$ are window integrals, $\Phi$ contains $(q(t_\Delta),\dot q(t_\Delta))$, and $n$ and $w$ are a window maximum and a window minimum, which are Lipschitz in the sup-norm of the history. Its right side is measurable in $t$ (through $d$ and $w$) and locally Lipschitz in the state, so a maximal Carath\'eodory solution exists \cite[Ch.~2]{HV93}; if $\varphi$ depends on the state, the states of the phase estimator are appended. The bounds above are independent of the length of the interval of existence, so the solution is defined on $[t_0,\infty)$.
+\end{proof}
+
+\begin{impldetails}
+Log $\vm$ next to $\hat\theta$, together with $\lmin\{\Omega\}$, the condition number of $\Omega$, and $w$. $\Omega$ and $\Lambda$ must be bit-exactly constant whenever $w=0$, which requires a $\tilde w_l$ with compact support and $g$ exactly 0 during stops. Outside the learning window, $\hat\theta$ moves under the gradient and is pulled toward the frozen $\vm$ at rate about $\kdf\lmin\{\Gamma\}\rlow$; a large gap between $\hat\theta$ and $\vm$ at swing onset means that the gradient dominates in stance (small $\kdf\Gamma\Omega$ relative to $\Gamma y_2^\top r$).
+\end{impldetails}
+
+\begin{corollary}[Tracking across load changes]\label{cor:trackjump}
+Let the assumptions of Theorem~\ref{thm:uub} hold, except that $\theta$ has the $N\geq1$ jumps of Assumption~\ref{ass:theta}, and let $t_{\theta,0}\triangleq t_0$ and $t_{\theta,N+1}\triangleq\infty$. Then every solution exists on $[t_0,\infty)$, all closed-loop signals are bounded, and, for every initial condition and each $i=0,\dots,N$,
+\[
+\norm{z(t)}^2\leq\frac{\beta_2}{\beta_1}\norm{z(t_{\theta,i})}^2\exp\Big(-\frac{\Xi}{\beta_2}(t-t_{\theta,i})\Big)+\frac{\beta_2\,\upd{\epsilon_i}}{\beta_1\Xi},\qquad t_{\theta,i}\leq t<t_{\theta,i+1},
+\]
+\[
+\norm{z(t_{\theta,i})}\leq\norm{z(t_{\theta,i}^-)}+\norm{\Delta\theta_i}\qquad(i\geq1),
+\]
+with $\Xi$ in \eqref{eq:Xi} and \upd{$\epsilon_i\triangleq\bar d^2/(2k)+\tfrac{\kdf}{2}\bar\Ww_i$, with $\bar\Ww_i$ from Corollary~\ref{cor:memjump}(iii)}. Consequently, with $Z_i\triangleq\norm{z(t_{\theta,i})}$,
+\[
+Z_i\leq\sqrt{\beta_2/\beta_1}\,Z_{i-1}+\sqrt{\beta_2\upd{\epsilon_{i-1}}/(\beta_1\Xi)}+\norm{\Delta\theta_i},\qquad \sup_{t\geq t_0}\norm{z(t)}\leq\sqrt{\beta_2/\beta_1}\,\max_iZ_i+\sqrt{\beta_2\upd{\max_i\epsilon_i}/(\beta_1\Xi)},
+\]
+and, \upd{if $\kappa(t_{\theta,N},t)\to\infty$, the ultimate bound is that of Theorem~\ref{thm:uub} with $\Ww_\infty$: $\limsup_{t\to\infty}\norm{z(t)}^2\leq\beta_2\epsilon_\infty/(\beta_1\Xi)$, $\epsilon_\infty\triangleq\bar d^2/(2k)+\tfrac{\kdf}{2}\Ww_\infty$}, which does not depend on the jumps.
+\end{corollary}
+
+\begin{proof}
+Between jumps, the proof of Theorem~\ref{thm:uub} applies unchanged; at each jump, only $\tilde\theta$ and $M$ change, by bounded amounts.
+\begin{mathdetails}
+\emph{Between jumps.} On $[t_{\theta,i},t_{\theta,i+1})$, \upd{$\theta$ is constant}, so \eqref{eq:Vdot} and every bound after it hold there, \upd{with $\Ww\leq\bar\Ww_i$ by Corollary~\ref{cor:memjump}(iii). Hence $\dot V\leq-\tfrac{\Xi}{\beta_2}V+\epsilon_i$} for almost all $t$ in the interval, and the comparison lemma \cite[Lemma 3.4]{Kh02}, started at $t_{\theta,i}$, gives the first bound.
+
+\emph{At a jump.} $q$, $\dot q$ (Carath\'eodory solution), $q_d$ and $\hat\theta$ are continuous, so $e$ and $r$ are continuous and only $\tilde\theta$ jumps:
+\[
+z(t_{\theta,i})=z(t_{\theta,i}^-)+\begin{bmatrix}0\\0\\\Delta\theta_i\end{bmatrix}\quad\Rightarrow\quad\norm{z(t_{\theta,i})}\leq\norm{z(t_{\theta,i}^-)}+\norm{\Delta\theta_i},
+\]
+as in \cite[(70)]{DF}. $M$ jumps as well, but $\beta_1,\beta_2$ depend only on the bounds of \cite[Property 1]{DF}, which hold for every $\norm{\theta}\leq\zeta_\theta$, so $\beta_1\norm{z}^2\leq V\leq\beta_2\norm{z}^2$ on both sides of the jump.
+\end{mathdetails}
+The interval bounds are then chained across the jumps.
+\begin{mathdetails}
+\emph{Chaining.} Letting $t\to t_{\theta,i}^-$ in the first bound of interval $i-1$ and using $\sqrt{a+b}\leq\sqrt a+\sqrt b$,
+\[
+\norm{z(t_{\theta,i}^-)}\leq\sqrt{\beta_2/\beta_1}\,Z_{i-1}+\sqrt{\beta_2\upd{\epsilon_{i-1}}/(\beta_1\Xi)},
+\]
+which, with the jump bound, gives the recursion for $Z_i$; the same step on every interval gives the bound on $\sup\norm{z}$. On the last interval $[t_{\theta,N},\infty)$ the first bound is \eqref{eq:uub} restarted at $t_{\theta,N}$, so the ultimate bound is that of Theorem~\ref{thm:uub}, and the refinement with $\Ww_\infty$ is the same, started after $t_{\theta,N}$.
+
+\emph{Signals and existence.} Signal chasing is that of Theorem~\ref{thm:uub} on each interval, with finite bounds. The right side of the closed loop is now also piecewise constant in $t$ through $\theta$, which a Carath\'eodory solution allows. Since no bound depends on the length of the interval of existence, the solution is defined on $[t_0,\infty)$.
+\end{mathdetails}
+\end{proof}
+
+Corollary~\ref{cor:trackjump} does not need:
+\begin{itemize}
+\item a bound on $q$ or $\dot q$: a jump changes the parameter error $\tilde\theta$ by $\Delta\theta_i$, with $\norm{\Delta\theta_i}\leq2\zeta_\theta$, and leaves $e$ and $r$ unchanged;
+\item a switched-system analysis: one control law, one update law and one memory act for all $t$, and the jump instants enter $V$ only through $\theta$;
+\item a dwell time or a minimum time between jumps: with finitely many jumps, each adds a bounded amount. The transient bound can grow by the factor $\sqrt{\beta_2/\beta_1}$ per jump, \upd{and $\sqrt{\bar\Ww_i}$ by $\sqrt{\rup}\,\norm{\Delta\theta_i}+\gamma_c\bar\nu/\sqrt{\rlow}$. Both are immaterial for two load changes per session, and neither enters the ultimate bound.}
+\end{itemize}
+The result is global: it holds for every initial condition.
+
+\begin{remark}[Why no operating set is needed: a cascade]\label{rem:cascade}
+The memory constants of Theorem~\ref{thm:IM} and Lemmas~\ref{lem:data}--\ref{lem:memory} are fixed before the closed loop is solved, and they enter the tracking analysis only through $\rlow$ and $\bar\Ww$ in \eqref{eq:Xi}. The tracking loop never feeds back into them. Two choices make this possible. First, the normalization \eqref{eq:norm} makes $\bar\nu$ independent of the state (Lemma~\ref{lem:data}). Second, the control input \eqref{eq:tau} compensates the whole model at all times, so the only residual in \eqref{eq:cl} is $d$, which is bounded independently of the state. Every term of \eqref{eq:Vdot} is then bounded by a quadratic form in $z$ plus a constant, and the result is global. Load changes keep this structure: they change $\theta$, an exogenous signal bounded by $\zeta_\theta$, and never require a bound on the state (Corollary~\ref{cor:trackjump}).
+\end{remark}
+
+\begin{remark}[Reading the bound]\label{rem:bound}
+\upd{(i) The two terms of $\epsilon$ have different sources: $\bar d^2/(2k)$ is the external torque, reduced by feedback gain; $\tfrac{\kdf}{2}\bar\Ww$ is the memory bias (swing disturbance through $\bar\nu$, and the prior error), which no gain removes. After a load change, $\bar\Ww_i$ also carries the jump until it is forgotten (Corollaries~\ref{cor:memjump}--\ref{cor:trackjump}). The gait phase enters $\epsilon$ only through $\bar\Ww$ and does not enter $\Xi$.}
+\upd{(ii) When $\kdf\rlow/2$ is the smallest entry of $\Xi$, the memory part of the ultimate bound is $(\beta_2/\beta_1)\,\bar\Ww/\rlow$, independent of $\kdf$; with $\Ww_\infty$ it is $(\beta_2/\beta_1)\,\gamma_c^2\bar\nu^2/\rlow^2$.}
+\upd{(iii) If $d\equiv0$ and $N=0$}, then $\nu=0$, so by \eqref{eq:ISS} $\Ww$ decays exponentially in active time; uninterrupted walking ($\kappa$ growing linearly in $t$) then recovers exponential convergence, as in \cite[Theorem 2]{DF}.
+\end{remark}
+
+\begin{remark}[One control law, no dwell time]\label{rem:noswitch}
+The gait phase enters only through $w$ in \eqref{eq:Om}--\eqref{eq:La}. $w$ does not appear in $V$, and $\dot V\leq-\Xi\norm{z}^2+\epsilon$ holds at every instant, whatever its value. Its effect on the memory is accounted for by active time in Theorem~\ref{thm:IM} and Lemma~\ref{lem:memory}, which need no dwell-time or duty-cycle condition. Dwell-time conditions arise when each mode has its own Lyapunov function, as in \cite{CCD24}; with a common one, even abrupt switching preserves the bound \cite{Lib03}. Load changes do not create modes either: they change the plant parameters, not the control law, and the analysis only restarts the comparison argument at finitely many instants (Corollary~\ref{cor:trackjump}).
+\end{remark}
+
+\begin{remark}[Why a compliant stance gives only a semi-global result]\label{rem:compliance}
+The November 20 version switched the model-based torque and the gradient off outside swing, $\tau=k_1r+W_cy_2\hat\theta+e$ with the gradient $\Gamma(W_cy_2)^\top r$, so that the stance torque does not depend on $\hat\theta$. Then \eqref{eq:cl} gains the residual $(\I_n-W_c)\,y_2\theta$, which contains $(\I_n-W_c)V_m(q,\dot q)(\dot q_d+\alpha e)$. Since $V_m$ is linear in $\dot q$ and $\dot q=\dot q_d+\alpha e-r$, the term $r^\top(\I_n-W_c)\,y_2\theta$ contains $-r^\top(\I_n-W_c)V_m(q,r)\,\alpha e$, which is cubic in $z$. A cubic term cannot be dominated by the quadratic terms of \eqref{eq:Vdot} for large $\norm{z}$, so no global result is possible with this $V$. The residual is bounded by $\varrho_r(\norm{z})\norm{z}+c_r$ for a nondecreasing $\varrho_r$, and the standard nonlinear-damping argument for such residuals gives a semi-global result: the set of initial conditions for which boundedness is guaranteed grows with $\lmin\{k_\st\}$. The linear part $(\I_n-W_c)M\alpha\dot e$ also requires $\lmin\{k_\st\}$ to exceed a multiple of $\bar m\,\lmax\{\alpha\}$, with $\bar m$ the bound on $\norm{M}$ in \cite[Property 1]{DF}. This is the price of a compliant stance, and it is why the previous version needed an operating set.
+\end{remark}
+
+%=====================================================================
+\section{What this version leaves out}\label{sec:removed}
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.22\linewidth}>{\raggedright\arraybackslash}p{0.3\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}@{}}
+\toprule
+Piece & What it does & What bringing it back costs\\
+\midrule
+Compliant stance ($W_c$, $k_1(\varphi)$) & Stance torque independent of $\hat\theta$; the gradient learns only in swing & A residual that grows with the state; semi-global result, with the region of attraction set by $k_\st$ (Remark~\ref{rem:compliance})\\
+Frontal-row selection $\Pi$ and partition $\theta_a$, $\theta_b$ & The sagittal user torque never enters the memory; $\bar\nu$ uses the frontal swing bound only & The prior on $\theta_b$ is never corrected; Theorem~\ref{thm:IM} gains a block structure; Lemma~\ref{lem:memory} applies to $\theta_a$ unchanged\\
+Stance friction from the memory (option (c)) & No hand-set friction coefficients in stance & Meaningful only with a compliant stance; adds the friction regressor times $\bar\vartheta$ to the residual\\
+\upd{Slow drift between jumps} & \upd{Tracks slowly varying $\theta$ while walking (strap migration, soft-tissue settling, gearbox warm-up)} & \upd{The November 30 version \cite{DFdrift}: a drift residual in \eqref{eq:window} and the term $\Delta t\,\thdb$ in $\bar\nu$; the displacement form of the identity \eqref{eq:vtid} in Lemma~\ref{lem:memory}; the gain condition $k>c_M\thdb$ and the term $\thdb^2/(\kdf\rlow\lmin\{\Gamma\}^2)$ in $\epsilon$; and a model with time-varying inertia that is only quasi-static}\\
+Jumps while walking & Load changes not made during stops & Load changes during stops are included (Corollaries~\ref{cor:memjump}--\ref{cor:trackjump}). A jump while walking needs one more item in Lemma~\ref{lem:data}: for a window that straddles a jump, $\norm{\nu}\leq\bar\nu+\norm{\Delta\theta_i}$; not needed for the protocol\\
+Actuator limits & Clipping and rate limits & $\tau_a\neq\tau$ adds $\tau-\tau_a$ to \eqref{eq:cl}; not analyzed\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section*{Correspondence with the original document}
+
+\begin{center}
+\small
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.17\linewidth}>{\raggedright\arraybackslash}p{0.34\linewidth}>{\raggedright\arraybackslash}p{0.42\linewidth}@{}}
+\toprule
+Item & \cite{DF} & Here\\
+\midrule
+Dynamics & \cite[(1)]{DF} & \eqref{eq:dyn}: $+F_cs(\dot q)$, external torque $d$, parameters evaluated at $\theta(t)$\\
+Parameters & Assumptions 1--2: bounded, piecewise constant & \upd{Assumption~\ref{ass:theta}: the same, with each jump made during a stop}\\
+State & free & free: no operating set\\
+Control, update & \cite[(10), (13)]{DF} & \eqref{eq:tau}, \eqref{eq:update}: unchanged\\
+Data & $\Y$, $\U$, $\Y\theta=\U$ off jumps & \upd{$\Y\theta=\U+\Dd$}; normalized by $n$; $\norm{\nu}\leq\bar\nu$ a priori (Lemma~\ref{lem:data})\\
+Memory & \cite[(14)--(15), (20)--(21)]{DF}; $\Omega(t_0)=\Oz$, case split at $t_1$ & \eqref{eq:Om}--\eqref{eq:F}: the same field times the clock $w$; $\Omega_0\succ0$, no $t_1$\\
+Excitation & Assumptions 3 (uFE), 4 (uPE) & Assumption~\ref{ass:upe}: uPE in active time\\
+IM bounds & Theorem 1, upper bound needs $\bar y$ & Theorem~\ref{thm:IM}: a priori, $\bar y=1$, frozen intervals free\\
+Memory error & Lemma 4 & \upd{Lemma~\ref{lem:memory}: ISS in active time, in the norm weighted by $\Omega$, restarted at each jump (Corollary~\ref{cor:memjump})}\\
+Result & Theorem 2 (global exponential), Theorem 3 (UUB, jumps) & Theorem~\ref{thm:uub}: global UUB; exponential if \upd{$d\equiv0$, $N=0$} and walking is uninterrupted; Corollaries~\ref{cor:memjump}--\ref{cor:trackjump}: load changes during stops, same ultimate bound\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{thebibliography}{CCD24}
+\bibitem[DF]{DF} M.~Manchola, ``Adaptive control with directional forgetting for uncertain Euler--Lagrange dynamics,'' project note, 2026.
+\bibitem[DFd]{DFdrift} \upd{M.~Manchola, ``Phase-gated integral directional forgetting under slow parameter drift and load changes,'' project note, Nov.~30, 2026.}
+\bibitem[CCD24]{CCD24} J.~Casas, C.-H. Chang, and V.~H. Duenas, ``Switched concurrent learning adaptive control for treadmill walking using a lower limb hybrid exoskeleton,'' \emph{IEEE Trans. Control Syst. Technol.}, vol.~32, no.~1, pp.~174--188, 2024.
+\bibitem[HV93]{HV93} J.~K. Hale and S.~M. Verduyn Lunel, \emph{Introduction to Functional Differential Equations}. New York: Springer, 1993.
+\bibitem[IS96]{IS96} P.~A. Ioannou and J.~Sun, \emph{Robust Adaptive Control}. Upper Saddle River, NJ: Prentice Hall, 1996.
+\bibitem[Kh02]{Kh02} H.~K. Khalil, \emph{Nonlinear Systems}, 3rd ed. Upper Saddle River, NJ: Prentice Hall, 2002.
+\bibitem[KK84]{KK84} R.~Kulhav\'y and M.~K\'arn\'y, ``Tracking of slowly varying parameters by directional forgetting,'' in \emph{Proc. 9th IFAC World Congress}, Budapest, 1984.
+\bibitem[Lib03]{Lib03} D.~Liberzon, \emph{Switching in Systems and Control}. Boston, MA: Birkh\"auser, 2003.
+\end{thebibliography}
+
+\end{document}
