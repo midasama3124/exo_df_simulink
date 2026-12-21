@@ -20,6 +20,12 @@ regions = [0, 20;
 % Simulation time is determined by the last walking region end
 % secs after the Controller Switch is first on
 simulation_time = max(regions(:,2)) + 15.0;
+% Walk flag enable_manual of the gait-phase estimator (Inport 2): 1 while the rate-limited
+% belt speed command is above walk_speed_eps, so it is 0 for the whole time the belt is
+% stopped. Make load changes only then (math 2026-12-02).
+walk_speed_eps = 1e-3;  % m/s
+% Prints the time the belt command is 0 in each stop; error if a stop never reaches 0
+exo_check_stops(regions, treadmillSpeed, speed_ramp, simulation_time);
 
 % Desired Trajectory Generation Parameters
 frontal_bump = 30.0;        % % change of the frontal swing motion (0 none, -30 reduced)
